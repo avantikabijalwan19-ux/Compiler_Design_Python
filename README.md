@@ -25,7 +25,8 @@ A comprehensive, modular, and educational implementation of all fundamental **Co
 Syntax Analysis (Parsing) is the second phase of a compiler. It checks whether a sequence of tokens adheres to the syntactic specification defined by a Context-Free Grammar (CFG).
 
 This suite covers:
-- **Top-Down Parsing:** Recursive First/Follow computation and Non-recursive Predictive LL(1) parsing.
+- **Top-Down Parsing:** Recursive-descent predictive parsing, table-driven LL(1) parsing, and backtracking.
+- **Operator-Precedence Parsing:** Terminal precedence relations and shift-reduce parsing.
 - **Bottom-Up Parsing (Shift-Reduce):**
   - **LR(0):** Canonical collection of items without lookahead.
   - **SLR(1):** Simple LR using $FOLLOW$ sets to reduce conflicts.
@@ -58,35 +59,30 @@ This suite covers:
 
 ## 🗂 Practicals Index
 
-| File Name | Category | Purpose |
+| Folder / Module | Category | Purpose |
 |---|---|---|
-| `first_follow.py` | Top-Down Analysis | Computes FIRST and FOLLOW sets for non-terminals in a CFG. |
-| `ll1_parser.py` | Top-Down Parser | Constructs LL(1) table, checks conflicts, and traces string derivation. |
-| `lr0_simple.py` | Bottom-Up Parser | Constructs LR(0) item sets and detects Shift-Reduce / Reduce-Reduce conflicts. |
-| `lr0_parser.py` | Bottom-Up Parser | Constructs ACTION and GOTO tables for LR(0) and verifies input strings. |
-| `lr0_input_string_check.py` | Parser Simulation | Interactive tester for evaluating candidate tokens with LR(0) stack trace. |
-| `slr1_simple.py` | Bottom-Up Parser | Validates SLR(1) compatibility by restricting reductions to $FOLLOW(A)$. |
-| `slr1_parser.py` | Bottom-Up Parser | Builds full SLR(1) parsing table with ACTION & GOTO matrices. |
-| `slr1_input_string_check.py` | Parser Simulation | Interactive multi-test harness for validating sentences using SLR(1). |
-| `clr1_simple.py` | Canonical LR | Computes LR(1) items with lookahead $[A \to \alpha \cdot \beta, a]$ and checks conflicts. |
-| `clr1_parser.py` | Canonical LR | Builds complete CLR(1) table, displaying state items and transitions. |
-| `clr1_input_string_check.py` | Parser Simulation | Validates sentences with CLR(1) table using stack-based shift-reduce trace. |
-| `lalr1_simple.py` | Compact LR | Merges CLR(1) states with identical LR(0) cores and checks for conflicts. |
-| `lalr1_parser.py` | Compact LR | Generates compact LALR(1) table with state indices and transition mapping. |
-| `lalr1_input_string_check.py` | Parser Simulation | Interactive testing harness for LALR(1) grammars. |
+| `top_down/` | Top-down analysis and parsing | FIRST/FOLLOW, recursive descent, table-driven LL(1), and backtracking. |
+| `bottom_up/operator_precedence/` | Bottom-up parser | Arithmetic operator-precedence shift-reduce parser. |
+| `bottom_up/lr0/` | Bottom-up parser | LR(0) item/conflict analysis, ACTION/GOTO table, and input tester. |
+| `bottom_up/slr1/` | Bottom-up parser | SLR(1) conflict analysis, parsing table, and input tester. |
+| `bottom_up/clr1/` | Bottom-up parser | Canonical LR(1) items, parsing table, and input tester. |
+| `bottom_up/lalr1/` | Bottom-up parser | LALR(1) state merging, parsing table, and input tester. |
+
+Each LR-family folder contains a `*_simple.py` analysis script, a `*_parser.py`
+table generator, and a `*_input_string_check.py` interactive tester.
 
 ---
 
 ## 📖 Detailed Practical Descriptions
 
 ### Practical 1: FIRST and FOLLOW Set Computation
-- **File:** `first_follow.py`
+- **File:** `top_down/first_follow.py`
 - **Algorithm:**
   - $FIRST(\alpha)$: Set of terminals that begin strings derived from $\alpha$.
   - $FOLLOW(A)$: Set of terminals that can appear immediately to the right of non-terminal $A$.
 - **Sample Run:**
   ```bash
-  python first_follow.py
+  python -m top_down.first_follow
   ```
 - **Output:**
   ```text
@@ -99,16 +95,21 @@ This suite covers:
 ---
 
 ### Practical 2: LL(1) Predictive Parser
-- **File:** `ll1_parser.py`
+- **File:** `top_down/ll1_parser.py`
 - **Concept:** Constructs table $M[A, a]$ where for production $A \to \alpha$:
   - Add $A \to \alpha$ to $M[A, a]$ for all $a \in FIRST(\alpha)$.
   - If $\epsilon \in FIRST(\alpha)$, add $A \to \alpha$ to $M[A, b]$ for all $b \in FOLLOW(A)$.
 - **Parsing:** Uses an explicit stack initialized to `['$', 'S']`. Matches terminals or expands non-terminals.
 
+### Additional Parsing Practicals
+- **`top_down/recursive_descent_parser.py`:** Uses the same default LL(1) arithmetic grammar as the LL(1) parser, but selects productions while recursively calling a function for each non-terminal. It rejects grammars with LL(1) selection conflicts.
+- **`top_down/backtracking_parser.py`:** Tries alternatives in order and returns to an earlier choice when a branch fails. Its default grammar is `S->aSb|#`; left-recursive cycles at the same input position are skipped, so provide a non-left-recursive grammar.
+- **`bottom_up/operator_precedence/operator_precedence_parser.py`:** Builds terminal precedence relations and uses a shift-reduce stack for expressions with operand `i`, operators `+`, `-`, `*`, `/`, and parentheses. `*` and `/` bind more tightly than `+` and `-`; operators at the same level are left-associative.
+
 ---
 
 ### Practical 3–5: LR(0) Parser Suite
-- **Files:** `lr0_simple.py`, `lr0_parser.py`, `lr0_input_string_check.py`
+- **Folder:** `bottom_up/lr0/` (`lr0_simple.py`, `lr0_parser.py`, `lr0_input_string_check.py`)
 - **Concept:**
   - Augments grammar with $S' \to S$.
   - Generates items $A \to \alpha \cdot \beta$ using `CLOSURE` and `GOTO`.
@@ -118,7 +119,7 @@ This suite covers:
 ---
 
 ### Practical 6–8: SLR(1) Parser Suite
-- **Files:** `slr1_simple.py`, `slr1_parser.py`, `slr1_input_string_check.py`
+- **Folder:** `bottom_up/slr1/` (`slr1_simple.py`, `slr1_parser.py`, `slr1_input_string_check.py`)
 - **Concept:**
   - Refines LR(0) by placing reduction $A \to \alpha$ **only in $FOLLOW(A)$**.
   - Eliminates many spurious Shift-Reduce conflicts present in pure LR(0).
@@ -126,7 +127,7 @@ This suite covers:
 ---
 
 ### Practical 9–11: CLR(1) Parser Suite
-- **Files:** `clr1_simple.py`, `clr1_parser.py`, `clr1_input_string_check.py`
+- **Folder:** `bottom_up/clr1/` (`clr1_simple.py`, `clr1_parser.py`, `clr1_input_string_check.py`)
 - **Concept:**
   - Carries a lookahead terminal with every item: $[A \to \alpha \cdot \beta, a]$.
   - Reduces $A \to \alpha$ on terminal $a$ only when $a$ equals the lookahead.
@@ -135,7 +136,7 @@ This suite covers:
 ---
 
 ### Practical 12–14: LALR(1) Parser Suite
-- **Files:** `lalr1_simple.py`, `lalr1_parser.py`, `lalr1_input_string_check.py`
+- **Folder:** `bottom_up/lalr1/` (`lalr1_simple.py`, `lalr1_parser.py`, `lalr1_input_string_check.py`)
 - **Concept:**
   - Detects states in the CLR(1) automaton having identical cores $(A \to \alpha \cdot \beta)$.
   - Merges these states by taking the union of their lookaheads.
@@ -157,38 +158,44 @@ This suite covers:
   Y->*FY|#
   F->(E)|i
   ```
-- *Every script provides interactive default grammars if you press Enter, while allowing custom grammars.*
+- *Grammar-driven scripts provide interactive defaults and accept custom grammars. The operator-precedence script uses its documented arithmetic-expression grammar.*
 
 ---
 
 ## 🚀 How to Run
 
-You can execute any practical directly with standard Python 3:
+Run commands from the repository root with standard Python 3. Use module form
+(`python -m ...`) so imports between the categorized packages resolve correctly:
 
 ```bash
-# 1. Run First and Follow computation
-python first_follow.py
+# Top-down
+python -m top_down.first_follow
+python -m top_down.ll1_parser
+python -m top_down.recursive_descent_parser
+python -m top_down.backtracking_parser
 
-# 2. Run LL(1) Parser
-python ll1_parser.py
+# Operator precedence
+python -m bottom_up.operator_precedence.operator_precedence_parser
 
-# 3. Check if grammar is LR(0)
-python lr0_simple.py
+# LR(0)
+python -m bottom_up.lr0.lr0_simple
+python -m bottom_up.lr0.lr0_parser
+python -m bottom_up.lr0.lr0_input_string_check
 
-# 4. Generate LR(0) table & parse
-python lr0_parser.py
+# SLR(1)
+python -m bottom_up.slr1.slr1_simple
+python -m bottom_up.slr1.slr1_parser
+python -m bottom_up.slr1.slr1_input_string_check
 
-# 5. Check SLR(1) grammar
-python slr1_simple.py
+# CLR(1)
+python -m bottom_up.clr1.clr1_simple
+python -m bottom_up.clr1.clr1_parser
+python -m bottom_up.clr1.clr1_input_string_check
 
-# 6. Generate SLR(1) table & parse
-python slr1_parser.py
-
-# 7. Generate CLR(1) table & parse
-python clr1_parser.py
-
-# 8. Generate LALR(1) table & parse
-python lalr1_parser.py
+# LALR(1)
+python -m bottom_up.lalr1.lalr1_simple
+python -m bottom_up.lalr1.lalr1_parser
+python -m bottom_up.lalr1.lalr1_input_string_check
 ```
 
 ---

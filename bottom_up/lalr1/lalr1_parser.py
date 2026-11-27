@@ -1,57 +1,78 @@
 """
-Practical: CLR(1) Parsing Table Construction and String Parsing
+Practical: LALR(1) Parsing Table Construction and String Parsing
 Description:
-    Builds the complete Canonical LR(1) Parsing Table, displays states and transition
-    matrices, and validates user-specified input tokens using the parsing stack.
+    Constructs the LALR(1) Parsing Table by merging LR(1) states with identical cores,
+    displays the compact parsing table, and parses candidate input sentences.
 """
 
-from first_follow import compute_first
-from clr1_simple import (
-    get_symbols, clr1_closure, clr1_goto, format_clr_item
+from top_down.first_follow import compute_first
+from bottom_up.clr1.clr1_simple import (
+    get_symbols, clr1_closure, clr1_goto
 )
-from lr0_parser import parse_input_lr0
+from bottom_up.lalr1.lalr1_simple import merge_lr1_states
+from bottom_up.lr0.lr0_parser import parse_input_lr0
 
-def build_clr1_table(states, productions, terminals, non_terminals, augmented_start, first_table):
+def build_lalr1_table(lr1_states, productions, terminals, non_terminals, augmented_start, first_table):
     all_terminals = terminals + ['$']
     var_symbols = [nt for nt in non_terminals if nt != augmented_start]
 
-    action_table = {i: {t: [] for t in all_terminals} for i in range(len(states))}
-    goto_table = {i: {v: None for v in var_symbols} for i in range(len(states))}
+    merged_states, old_to_merged, _ = merge_lr1_states(lr1_states)
+    num_merged = len(merged_states)
 
-    for i, state in enumerate(states):
-        # Shifts
+    action_table = {i: {t: [] for t in all_terminals} for i in range(num_merged)}
+    goto_table = {i: {v: None for v in var_symbols} for i in range(num_merged)}
+
+    # Transitions from merged states
+    for i, state in enumerate(merged_states):
+        # Shifts on terminals
         for sym in terminals:
             nxt = clr1_goto(state, sym, productions, non_terminals, terminals, first_table)
-            if nxt in states:
-                nxt_idx = states.index(nxt)
-                action_table[i][sym].append(f"s{nxt_idx}")
+            if nxt:
+                # Find matching core in merged states
+                nxt_core = tuple(sorted(list({(p, d) for p, d, _ in nxt})))
+                for m_idx, m_st in enumerate(merged_states):
+                    m_core = tuple(sorted(list({(p, d) for p, d, _ in m_st})))
+                    if m_core == nxt_core:
+                        action_table[i][sym].append(f"s{m_idx}")
+                        break
 
-        # Gotos
+        # Gotos on non-terminals
         for sym in var_symbols:
             nxt = clr1_goto(state, sym, productions, non_terminals, terminals, first_table)
-            if nxt in states:
-                goto_table[i][sym] = states.index(nxt)
+            if nxt:
+                nxt_core = tuple(sorted(list({(p, d) for p, d, _ in nxt})))
+                for m_idx, m_st in enumerate(merged_states):
+                    m_core = tuple(sorted(list({(p, d) for p, d, _ in m_st})))
+                    if m_core == nxt_core:
+                        goto_table[i][sym] = m_idx
+                        break
 
         # Reductions
         for prod_idx, dot, lookahead in state:
             lhs, rhs = productions[prod_idx]
             if dot == len(rhs):
                 if prod_idx == 0 and lookahead == '$':
-                    action_table[i]['$'].append("acc")
+                    if "acc" not in action_table[i]['$']:
+                        action_table[i]['$'].append("acc")
                 else:
-                    action_table[i][lookahead].append(f"r{prod_idx}")
+                    red_str = f"r{prod_idx}"
+                    if red_str not in action_table[i][lookahead]:
+                        action_table[i][lookahead].append(red_str)
 
-    is_clr1 = True
-    for i in range(len(states)):
+    is_lalr1 = True
+    for i in range(num_merged):
         for t in all_terminals:
-            if len(action_table[i][t]) > 1:
-                is_clr1 = False
+            # Deduplicate entries if any
+            unique_acts = list(dict.fromkeys(action_table[i][t]))
+            action_table[i][t] = unique_acts
+            if len(unique_acts) > 1:
+                is_lalr1 = False
 
-    return action_table, goto_table, all_terminals, var_symbols, is_clr1
+    return action_table, goto_table, all_terminals, var_symbols, is_lalr1, merged_states
 
 def main():
     print("=" * 65)
-    print("       CLR(1) PARSING TABLE GENERATOR AND PARSER")
+    print("       LALR(1) PARSING TABLE GENERATOR AND PARSER")
     print("=" * 65)
     use_default = input("Use default grammar (S->CC, C->cC|d)? (Y/n): ").strip().lower()
 
@@ -99,7 +120,7 @@ def main():
                 states.append(nxt)
                 queue.append(len(states) - 1)
 
-    action_table, goto_table, all_terminals, var_symbols, is_clr1 = build_clr1_table(
+    action_table, goto_table, all_terminals, var_symbols, is_lalr1, merged_states = build_lalr1_table(
         states, productions, terminals, non_terminals, augmented_start, first_table
     )
 
@@ -107,11 +128,11 @@ def main():
     for idx, (lhs, rhs) in enumerate(productions):
         print(f"  ({idx}) {lhs} -> {rhs}")
 
-    print("\n--- CLR(1) PARSING TABLE ---")
+    print("\n--- LALR(1) PARSING TABLE ---")
     hdr = f"{'State':<6}" + "".join([f"{t:<8}" for t in all_terminals]) + "|" + "".join([f"{v:<8}" for v in var_symbols])
     print(hdr)
     print("-" * len(hdr))
-    for i in range(len(states)):
+    for i in range(len(merged_states)):
         row = f"{i:<6}"
         for t in all_terminals:
             acts = action_table[i][t]
@@ -125,7 +146,7 @@ def main():
         print(row)
 
     print("\n" + "=" * 50)
-    print(f"Grammar is {'CLR(1)' if is_clr1 else 'NOT CLR(1) (Contains conflicts)'}")
+    print(f"Grammar is {'LALR(1)' if is_lalr1 else 'NOT LALR(1) (Contains conflicts)'}")
     print("=" * 50)
 
     test_input = input("\nEnter input string (default: 'cdd'): ").strip()

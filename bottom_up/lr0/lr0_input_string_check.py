@@ -5,7 +5,7 @@ Description:
     showing step-by-step stack moves, actions, and accept/reject outcomes.
 """
 
-from lr0_parser import (
+from bottom_up.lr0.lr0_parser import (
     closure, goto, get_symbols, build_lr0_table, parse_input_lr0
 )
 

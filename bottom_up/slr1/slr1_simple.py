@@ -6,8 +6,9 @@ Description:
     set of the reducing non-terminal.
 """
 
-from first_follow import compute_first, compute_follow
-from lr0_parser import closure, goto, get_symbols, format_item
+from top_down.first_follow import compute_first, compute_follow
+from bottom_up.lr0.lr0_parser import closure, goto, get_symbols
+from bottom_up.lr0.lr0_simple import format_item
 
 def main():
     print("=" * 60)

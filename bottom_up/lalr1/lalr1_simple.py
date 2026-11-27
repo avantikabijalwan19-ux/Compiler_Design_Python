@@ -5,8 +5,8 @@ Description:
     detects if any Reduce-Reduce or Shift-Reduce conflicts arise, and reports if the grammar is LALR(1).
 """
 
-from first_follow import compute_first
-from clr1_simple import (
+from top_down.first_follow import compute_first
+from bottom_up.clr1.clr1_simple import (
     get_symbols, clr1_closure, clr1_goto, format_clr_item
 )
 

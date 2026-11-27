@@ -1,18 +1,18 @@
 """
-Practical: LALR(1) String Check and Interactive Verification
+Practical: CLR(1) String Check and Interactive Verification
 Description:
-    Runs interactive string testing against the generated LALR(1) table,
+    Runs interactive string testing against the generated CLR(1) table,
     logging shift/reduce decisions and evaluating sentence acceptance.
 """
 
-from first_follow import compute_first
-from clr1_simple import get_symbols, clr1_closure, clr1_goto
-from lalr1_parser import build_lalr1_table
-from lr0_parser import parse_input_lr0
+from top_down.first_follow import compute_first
+from bottom_up.clr1.clr1_simple import get_symbols, clr1_closure, clr1_goto
+from bottom_up.clr1.clr1_parser import build_clr1_table
+from bottom_up.lr0.lr0_parser import parse_input_lr0
 
 def main():
     print("=" * 65)
-    print("       LALR(1) INTERACTIVE STRING VERIFICATION")
+    print("       CLR(1) INTERACTIVE STRING VERIFICATION")
     print("=" * 65)
     raw_lines = [
         "S->CC",
@@ -54,11 +54,11 @@ def main():
                 states.append(nxt)
                 queue.append(len(states) - 1)
 
-    action_table, goto_table, all_terminals, var_symbols, is_lalr1, merged_states = build_lalr1_table(
+    action_table, goto_table, all_terminals, var_symbols, is_clr1 = build_clr1_table(
         states, productions, terminals, non_terminals, augmented_start, first_table
     )
 
-    print(f"Grammar loaded successfully. LALR(1) Status: {'Compatible' if is_lalr1 else 'Has Conflicts'}")
+    print(f"Grammar loaded successfully. CLR(1) Status: {'Compatible' if is_clr1 else 'Has Conflicts'}")
     test_samples = ["cdd", "dd", "ccd", "cdcd", "d"]
     print(f"Sample test strings: {', '.join(test_samples)}")
 

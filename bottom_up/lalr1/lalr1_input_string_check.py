@@ -1,22 +1,22 @@
 """
-Practical: SLR(1) String Check and Interactive Verification
+Practical: LALR(1) String Check and Interactive Verification
 Description:
-    Runs interactive string testing against the generated SLR(1) table,
-    logging shift/reduce decisions and evaluating acceptance.
+    Runs interactive string testing against the generated LALR(1) table,
+    logging shift/reduce decisions and evaluating sentence acceptance.
 """
 
-from first_follow import compute_first, compute_follow
-from lr0_parser import closure, goto, get_symbols, parse_input_lr0
-from slr1_parser import build_slr1_table
+from top_down.first_follow import compute_first
+from bottom_up.clr1.clr1_simple import get_symbols, clr1_closure, clr1_goto
+from bottom_up.lalr1.lalr1_parser import build_lalr1_table
+from bottom_up.lr0.lr0_parser import parse_input_lr0
 
 def main():
     print("=" * 65)
-    print("       SLR(1) INTERACTIVE STRING VERIFICATION")
+    print("       LALR(1) INTERACTIVE STRING VERIFICATION")
     print("=" * 65)
     raw_lines = [
-        "E->E+T|T",
-        "T->T*F|F",
-        "F->(E)|i"
+        "S->CC",
+        "C->cC|d"
     ]
 
     prod_dict = {}
@@ -36,31 +36,30 @@ def main():
     start = non_terminals[0]
     terminals = get_symbols(productions, non_terminals)
 
-    first = compute_first(prod_dict, non_terminals, set(terminals))
-    follow = compute_follow(prod_dict, start, non_terminals, set(terminals), first)
+    first_table = compute_first(prod_dict, non_terminals, set(terminals))
 
     augmented_start = start + "'"
     productions.insert(0, (augmented_start, start))
     non_terminals.insert(0, augmented_start)
     all_symbols = [nt for nt in non_terminals if nt != augmented_start] + terminals
 
-    i0 = closure([(0, 0)], productions, non_terminals)
+    i0 = clr1_closure([(0, 0, '$')], productions, non_terminals, terminals, first_table)
     states = [i0]
     queue = [0]
     while queue:
         curr = queue.pop(0)
         for sym in all_symbols:
-            nxt = goto(states[curr], sym, productions, non_terminals)
+            nxt = clr1_goto(states[curr], sym, productions, non_terminals, terminals, first_table)
             if nxt and nxt not in states:
                 states.append(nxt)
                 queue.append(len(states) - 1)
 
-    action_table, goto_table, all_terminals, var_symbols, is_slr1 = build_slr1_table(
-        states, productions, terminals, non_terminals, follow, augmented_start
+    action_table, goto_table, all_terminals, var_symbols, is_lalr1, merged_states = build_lalr1_table(
+        states, productions, terminals, non_terminals, augmented_start, first_table
     )
 
-    print(f"Grammar loaded successfully. SLR(1) Status: {'Compatible' if is_slr1 else 'Has Conflicts'}")
-    test_samples = ["i+i*i", "(i+i)*i", "i*(i+i)", "i++i", "(i)"]
+    print(f"Grammar loaded successfully. LALR(1) Status: {'Compatible' if is_lalr1 else 'Has Conflicts'}")
+    test_samples = ["cdd", "dd", "ccd", "cdcd", "d"]
     print(f"Sample test strings: {', '.join(test_samples)}")
 
     while True:

@@ -5,7 +5,7 @@ Description:
     and checks if the grammar is CLR(1) (Canonical LR(1)) without conflicts.
 """
 
-from first_follow import compute_first, first_of_string
+from top_down.first_follow import compute_first, first_of_string
 
 def get_symbols(productions, non_terminals):
     terminals = set()
